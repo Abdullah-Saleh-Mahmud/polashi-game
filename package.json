@@ -1,0 +1,19 @@
+{
+  "name": "polashi-online",
+  "version": "1.0.0",
+  "description": "পলাশী (Polashi) — an online social-deduction game based on the Battle of Plassey, for 5-10 players.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/gameLogic.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

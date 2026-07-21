@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>পলাশী — Polashi</title>
+<meta name="description" content="পলাশী — an online hidden-role game of Nabab vs. East India Company, for 5–10 players." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap"
+  rel="stylesheet"
+/>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- ============================= LANDING ============================= -->
+<section id="screen-landing" class="screen active">
+  <div class="landing-hero">
+    <div class="landing-hero__art" style="background-image:url('assets/background.png')"></div>
+    <div class="landing-hero__scrim"></div>
+    <div class="landing-hero__content">
+      <p class="eyebrow">১৭৫৭ · বাংলা</p>
+      <h1 class="title-bn">পলাশী</h1>
+      <p class="landing-hero__subtitle">
+        নবাব পক্ষ বনাম ইস্ট ইন্ডিয়া কোম্পানী — a hidden-role game of loyalty and betrayal, for 5–10 players.
+      </p>
+    </div>
+  </div>
+
+  <div class="landing-panels">
+    <div class="panel" id="panel-create">
+      <h2>Host a room</h2>
+      <p class="panel-hint">You'll get a code and a link to send your friends.</p>
+      <label class="field">
+        <span>Your name</span>
+        <input type="text" id="create-name" maxlength="24" placeholder="e.g. Anika" autocomplete="off" />
+      </label>
+      <button class="btn btn--primary" id="btn-create-room">Create room</button>
+    </div>
+
+    <div class="panel-divider" aria-hidden="true"><span>or</span></div>
+
+    <div class="panel" id="panel-join">
+      <h2>Join a room</h2>
+      <p class="panel-hint">Got a code or a link from a friend? Enter it here.</p>
+      <label class="field">
+        <span>Room code</span>
+        <input type="text" id="join-code" maxlength="8" placeholder="e.g. K7QRM" autocomplete="off" style="text-transform:uppercase" />
+      </label>
+      <label class="field">
+        <span>Your name</span>
+        <input type="text" id="join-name" maxlength="24" placeholder="e.g. Rafi" autocomplete="off" />
+      </label>
+      <button class="btn btn--secondary" id="btn-join-room">Join room</button>
+    </div>
+  </div>
+
+  <p class="landing-error" id="landing-error" role="alert"></p>
+</section>
+
+<!-- ============================== LOBBY =============================== -->
+<section id="screen-lobby" class="screen">
+  <div class="lobby-card">
+    <p class="eyebrow">Room code</p>
+    <div class="lobby-code-row">
+      <span class="lobby-code" id="lobby-code">-----</span>
+      <button class="btn btn--ghost btn--small" id="btn-copy-link">Copy invite link</button>
+    </div>
+    <p class="panel-hint">Share the link or code with 4–9 friends. You need 5–10 players total.</p>
+
+    <h2 class="lobby-heading">Players <span id="lobby-count">(0)</span></h2>
+    <ul class="lobby-players" id="lobby-players"></ul>
+
+    <button class="btn btn--primary btn--large" id="btn-start-game" disabled>Start game</button>
+    <p class="lobby-wait-msg" id="lobby-wait-msg">Waiting for the host to start the game…</p>
+  </div>
+</section>
+
+<!-- =============================== GAME ================================ -->
+<section id="screen-game" class="screen">
+  <header class="game-topbar">
+    <div class="game-topbar__chapter">
+      <span class="eyebrow">Chapter</span>
+      <strong id="topbar-chapter">1 / 5</strong>
+    </div>
+    <div class="game-topbar__score">
+      <span class="score-pill score-pill--nabab"><span class="dot"></span>নবাব <strong id="score-nabab">0</strong></span>
+      <span class="score-pill score-pill--eic">ইস্ট ইন্ডিয়া <strong id="score-eic">0</strong><span class="dot"></span></span>
+    </div>
+    <div class="game-topbar__map" id="map-grid">
+      <div class="map-slot" data-chapter="1"></div>
+      <div class="map-slot" data-chapter="2"></div>
+      <div class="map-slot" data-chapter="5"></div>
+      <div class="map-slot" data-chapter="3"></div>
+      <div class="map-slot" data-chapter="4"></div>
+    </div>
+    <button class="btn btn--ghost btn--small" id="btn-toggle-role">My role</button>
+  </header>
+
+  <div class="table-wrap">
+    <div class="table-surface" style="background-image:url('assets/background.png')">
+      <div class="table-surface__scrim"></div>
+      <div class="seats-layer" id="seats-layer"></div>
+      <div class="announcement-line" id="announcement-line"></div>
+    </div>
+
+    <div class="center-panel" id="center-panel"><!-- populated by app.js --></div>
+  </div>
+
+  <div class="chapter-result-overlay" id="chapter-result-overlay">
+    <div class="chapter-result-overlay__card">
+      <div class="chapter-result-overlay__map" id="chapter-result-map"></div>
+      <p class="chapter-result-overlay__text" id="chapter-result-text"></p>
+    </div>
+  </div>
+
+  <div class="log-drawer" id="log-drawer">
+    <button class="log-drawer__handle" id="log-drawer-handle">Table log ▾</button>
+    <ul class="log-list" id="log-list"></ul>
+  </div>
+
+  <div class="role-overlay" id="role-overlay">
+    <div class="role-card" id="role-card-content"></div>
+  </div>
+</section>
+
+<!-- ============================ GAME OVER =============================== -->
+<section id="screen-gameover" class="screen">
+  <div class="gameover-banner" id="gameover-banner">
+    <h1 id="gameover-title"></h1>
+    <p id="gameover-subtitle"></p>
+  </div>
+  <h2 class="reveal-heading">Everyone's true character</h2>
+  <div class="reveal-grid" id="reveal-grid"></div>
+  <button class="btn btn--primary btn--large" id="btn-play-again">Play again</button>
+  <p class="lobby-wait-msg" id="gameover-wait-msg">Waiting for the host to start a new game…</p>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
