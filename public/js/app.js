@@ -150,6 +150,10 @@ $('log-drawer-handle').addEventListener('click', () => {
   $('log-drawer-handle').textContent = logDrawerOpen ? 'Table log ▴' : 'Table log ▾';
 });
 
+$('btn-special-round-ok').addEventListener('click', () => {
+  $('special-round-overlay').classList.remove('open');
+});
+
 // ---------------------------------------------------------------------------
 // Socket events
 // ---------------------------------------------------------------------------
@@ -168,6 +172,13 @@ socket.on('joined', ({ code, playerId, sessionToken }) => {
 socket.on('rejoin_failed', () => {
   clearSession();
   toast("Couldn't rejoin that game — it may have ended.");
+});
+
+socket.on('kicked', ({ message }) => {
+  clearSession();
+  state = null;
+  showScreen('landing');
+  $('landing-error').textContent = message || 'The host removed you from the room.';
 });
 
 socket.on('error_message', ({ message }) => toast(message));
@@ -231,6 +242,7 @@ function render() {
   if (state.phase === 'lobby') {
     showScreen('lobby');
     renderLobby();
+    lastAnnouncedSpecialRoundChapter = null; // fresh game (or replay) — allow re-announcing
   } else if (state.phase === 'gameover') {
     showScreen('gameover');
     renderGameOver();
@@ -249,6 +261,7 @@ function renderLobby() {
   $('lobby-code').textContent = state.code;
   $('lobby-count').textContent = `(${state.players.length}/${state.maxPlayers})`;
 
+  const iAmHost = isHostMe();
   $('lobby-players').innerHTML = state.players
     .map(
       (p) => `
@@ -256,9 +269,20 @@ function renderLobby() {
         <span class="status-dot"></span>
         <span>${escapeHtml(p.name)}</span>
         ${p.isHost ? '<span class="host-tag">Host</span>' : ''}
+        ${iAmHost && !p.isHost ? `<button class="lobby-remove-btn" data-id="${p.id}" aria-label="Remove player">✕</button>` : ''}
       </li>`
     )
     .join('');
+
+  $('lobby-players').querySelectorAll('.lobby-remove-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.id;
+      const name = nameOf(targetId);
+      if (window.confirm(`Remove ${name} from the room?`)) {
+        socket.emit('remove_player', { targetId });
+      }
+    });
+  });
 
   const startBtn = $('btn-start-game');
   const waitMsg = $('lobby-wait-msg');
@@ -291,7 +315,18 @@ function renderGame() {
   renderSeats();
   renderCenterPanel();
   renderRoleOverlayAuto();
+  renderSpecialRoundAnnouncement();
   renderLog();
+}
+
+let lastAnnouncedSpecialRoundChapter = null;
+function renderSpecialRoundAnnouncement() {
+  const isSpecial = state.chapterConfig && state.chapterConfig.requiresTwoRedForEIC;
+  if (state.phase === 'propose' && isSpecial && lastAnnouncedSpecialRoundChapter !== state.chapter) {
+    lastAnnouncedSpecialRoundChapter = state.chapter;
+    $('special-round-chapter').textContent = state.chapter;
+    $('special-round-overlay').classList.add('open');
+  }
 }
 
 function renderMapGrid() {
@@ -340,18 +375,27 @@ function renderSeats() {
   }
   const showingVoteCards = state.phase === 'vote_reveal' && state.proposal && state.proposal.revealed;
 
+  // Horseshoe arc across the top and sides, open at the bottom, so the
+  // bottom sheet always has a clear runway and never fights seats for space.
+  const gapDeg = 80;
+  const arcSpan = ((360 - gapDeg) * Math.PI) / 180;
+  const arcStart = -Math.PI / 2 - arcSpan / 2;
+  const cx = 50;
+  const cy = 38;
+  const rx = 42;
+  const ry = 32;
+
   players.forEach((p, i) => {
-    const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
-    const rx = 40;
-    const ry = 36;
-    const x = 50 + rx * Math.cos(angle);
-    const y = 50 + ry * Math.sin(angle);
+    const angle = n > 1 ? arcStart + (arcSpan * i) / (n - 1) : -Math.PI / 2;
+    const x = cx + rx * Math.cos(angle);
+    const y = cy + ry * Math.sin(angle);
 
     const seat = document.createElement('div');
     seat.className = 'seat';
     if (p.id === state.generalId) seat.classList.add('is-general');
     if (!p.connected) seat.classList.add('is-disconnected');
     if (teamIds.includes(p.id)) seat.classList.add('is-on-team');
+    if (p.id === myId) seat.classList.add('is-me');
     seat.style.left = `${x}%`;
     seat.style.top = `${y}%`;
 

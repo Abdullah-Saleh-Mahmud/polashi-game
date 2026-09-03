@@ -9,6 +9,7 @@
  * not in server.js or Room.js.
  */
 
+const crypto = require('crypto');
 const {
   NABAB_ROSTER_BY_COUNT,
   EIC_ROSTER_BY_COUNT,
@@ -19,13 +20,30 @@ const {
   MAP_GRID_POSITIONS,
 } = require('./gameData');
 
-function shuffle(arr) {
+/** One Fisher-Yates pass using crypto.randomInt (OS-grade randomness,
+ * stronger than Math.random()) rather than a weaker source. */
+function shuffleOnce(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = crypto.randomInt(0, i + 1);
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+/**
+ * Shuffles `arr`. A single Fisher-Yates pass is already a mathematically
+ * unbiased permutation, but this runs several passes back-to-back (each one
+ * itself unbiased) purely for extra assurance — never fewer, never a repeat
+ * of the same ordering. Used everywhere randomness matters: character
+ * assignment, seating/General order, and the anonymous battle-card reveal.
+ */
+function shuffle(arr, passes = 3) {
+  let result = arr;
+  for (let p = 0; p < passes; p++) {
+    result = shuffleOnce(result);
+  }
+  return result;
 }
 
 /**

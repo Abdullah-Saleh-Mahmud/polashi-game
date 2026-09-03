@@ -112,6 +112,27 @@ io.on('connection', (socket) => {
   );
   handleAction('play_again', (room, playerId) => room.resetToLobby(playerId));
 
+  // Not routed through handleAction: the removed player is gone from
+  // room.players by the time we'd broadcast, so they need a direct,
+  // separate notification rather than relying on the next state push.
+  socket.on('remove_player', ({ targetId } = {}) => {
+    const room = getRoomForSocket(socket);
+    if (!room) {
+      socket.emit('error_message', { message: 'Room not found. Try rejoining.' });
+      return;
+    }
+    const { playerId } = socket.data;
+    const result = room.removePlayer(playerId, targetId);
+    if (!result.ok) {
+      socket.emit('error_message', { message: result.error });
+      return;
+    }
+    if (result.removedSocketId) {
+      io.to(result.removedSocketId).emit('kicked', { message: 'The host removed you from the room.' });
+    }
+    broadcastState(room);
+  });
+
   socket.on('disconnect', () => {
     const room = getRoomForSocket(socket);
     if (!room) return;

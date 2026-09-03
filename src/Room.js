@@ -129,6 +129,34 @@ class Room extends EventEmitter {
     return { ok: true, playerId, sessionToken };
   }
 
+  /**
+   * Host-only, lobby-only: remove another player from the room before the
+   * game starts. Returns the removed player's name/socketId so the caller
+   * (server.js) can notify that specific socket and clean it up — once
+   * removed here, Room itself has no more reference to them.
+   */
+  removePlayer(requestingPlayerId, targetPlayerId) {
+    if (requestingPlayerId !== this.hostId) {
+      return { ok: false, error: 'Only the host can remove players.' };
+    }
+    if (this.phase !== 'lobby') {
+      return { ok: false, error: 'Players can only be removed before the game starts.' };
+    }
+    if (targetPlayerId === requestingPlayerId) {
+      return { ok: false, error: "You can't remove yourself." };
+    }
+    const target = this.players.get(targetPlayerId);
+    if (!target) return { ok: false, error: 'That player is no longer in the room.' };
+
+    const removedSocketId = target.socketId;
+    const removedName = target.name;
+    this.players.delete(targetPlayerId);
+    this.playerOrder = this.playerOrder.filter((id) => id !== targetPlayerId);
+    this.addLog(`${removedName} was removed from the room by the host.`, 'system');
+    this.touch();
+    return { ok: true, removedSocketId, removedName };
+  }
+
   attachSocket(playerId, socketId) {
     const player = this.players.get(playerId);
     if (!player) return false;

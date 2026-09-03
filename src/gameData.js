@@ -117,7 +117,7 @@ const MAX_CONSECUTIVE_REJECTIONS = 3;
 
 // How long the table pauses on a reveal before automatically moving on.
 // Tune these freely — nothing else depends on the exact numbers.
-const VOTE_REVEAL_MS = 20000; // everyone's yes/no card sits face-up at their seat
+const VOTE_REVEAL_MS = 10000; // everyone's yes/no card sits face-up at their seat
 const BATTLE_REVEAL_MS = 10000; // the anonymous green/red banners sit face-up in the middle
 
 // Where each chapter's map card sits in the display grid, per the layout

@@ -83,6 +83,35 @@ test('every character key referenced in rosters exists in CHARACTERS', () => {
 });
 
 // ---------------------------------------------------------------------------
+section('shuffle() — crypto-backed, multi-pass');
+// ---------------------------------------------------------------------------
+test('shuffle always returns a valid permutation (same elements, same length)', () => {
+  const input = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  for (let i = 0; i < 100; i++) {
+    const out = logic.shuffle(input);
+    assert.strictEqual(out.length, input.length);
+    assert.deepStrictEqual([...out].sort((a, b) => a - b), input);
+  }
+});
+test('shuffle does not mutate the original array', () => {
+  const input = [1, 2, 3, 4, 5];
+  const copy = [...input];
+  logic.shuffle(input);
+  assert.deepStrictEqual(input, copy);
+});
+test('shuffle produces varied orderings across calls (not always the same)', () => {
+  const input = Array.from({ length: 8 }, (_, i) => i);
+  const seen = new Set();
+  for (let i = 0; i < 30; i++) {
+    seen.add(logic.shuffle(input).join(','));
+  }
+  // With 8! possible orderings, 30 draws landing on the same one every time
+  // would be astronomically unlikely — this just guards against a shuffle
+  // that's silently a no-op or badly biased.
+  assert.ok(seen.size > 5, `expected varied output, got only ${seen.size} distinct orderings in 30 tries`);
+});
+
+// ---------------------------------------------------------------------------
 section('assignCharacters()');
 // ---------------------------------------------------------------------------
 for (let n = 5; n <= 10; n++) {

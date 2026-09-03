@@ -7,6 +7,9 @@ twist if Nabab wins first.
 
 Built as a real-time multiplayer web app: Node.js + Express + Socket.IO on the
 backend, plain HTML/CSS/JS on the frontend (no build step, no framework).
+The interface is a bright, glossy mobile-card-game look (rounded everything,
+3D-pressed buttons, a bottom action sheet, seats arranged in a horseshoe),
+designed portrait-first for phones and scaling up for desktop.
 
 ---
 
@@ -120,7 +123,9 @@ smaller and time-limited rather than indefinite.
 
 Once someone creates a room, the lobby screen has a **"Copy invite link"**
 button — it copies a link like `.../?room=ABCDE` that pre-fills the room code
-for whoever opens it, so friends just need to type their name.
+for whoever opens it, so friends just need to type their name. Before the
+game starts, the host also sees a small ✕ next to every other name in the
+lobby, to remove someone who joined by mistake, took the wrong seat, etc.
 
 ---
 
@@ -185,9 +190,11 @@ else in the game.
   night; would need a database (e.g. Redis) to survive restarts.
 - **A player who disconnects and never returns** won't block votes or
   battles forever (the game resolves based on whoever's still connected, and
-  a disconnected General is automatically skipped), but there's no
-  "kick"/timeout button for the host if someone goes idle without formally
-  disconnecting.
+  a disconnected General is automatically skipped). The host can remove
+  someone outright from the lobby before the game starts (a ✕ next to their
+  name); there's no equivalent "kick mid-game" — once characters are dealt,
+  removing a player would unbalance the roster, so that's intentionally not
+  supported.
 - **No spectator mode** and no in-game text chat — voice call alongside the
   browser tab is the assumption.
 - **No accessibility pass beyond basics** (keyboard focus states, alt text on
@@ -206,6 +213,6 @@ else in the game.
   breaks the internal consistency checks (e.g. roster size not matching
   player count).
 - **Reveal pacing**: `VOTE_REVEAL_MS` and `BATTLE_REVEAL_MS` in
-  `src/gameData.js` control how long the vote reveal (20s) and the
+  `src/gameData.js` control how long the vote reveal (10s) and the
   anonymous banner reveal (10s) hold on screen before the game moves on —
   change either freely.

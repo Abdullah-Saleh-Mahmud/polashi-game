@@ -230,6 +230,74 @@ async function main() {
   });
 
   // -------------------------------------------------------------------------
+  section('Host removing players from the lobby');
+  // -------------------------------------------------------------------------
+  await test('host can remove another player before the game starts', () => {
+    const { room, players } = makeRoomWithPlayers(6);
+    const r = room.removePlayer(players[0].id, players[3].id);
+    assert.ok(r.ok, r.error);
+    assert.strictEqual(r.removedName, 'Player3');
+    assert.strictEqual(room.players.has(players[3].id), false);
+    assert.ok(!room.playerOrder.includes(players[3].id));
+    assert.strictEqual(room.playerCount(), 5);
+  });
+
+  await test('removePlayer returns the removed socket id so the caller can notify them directly', () => {
+    const { room, players } = makeRoomWithPlayers(6);
+    const r = room.removePlayer(players[0].id, players[3].id);
+    assert.strictEqual(r.removedSocketId, 'socket-3');
+  });
+
+  await test('non-host cannot remove a player', () => {
+    const { room, players } = makeRoomWithPlayers(6);
+    const r = room.removePlayer(players[1].id, players[3].id);
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(room.playerCount(), 6, 'no one should have been removed');
+  });
+
+  await test('host cannot remove themselves', () => {
+    const { room, players } = makeRoomWithPlayers(6);
+    const r = room.removePlayer(players[0].id, players[0].id);
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(room.playerCount(), 6);
+  });
+
+  await test('removing an unknown/already-removed player fails cleanly', () => {
+    const { room, players } = makeRoomWithPlayers(6);
+    room.removePlayer(players[0].id, players[3].id);
+    const again = room.removePlayer(players[0].id, players[3].id);
+    assert.strictEqual(again.ok, false);
+  });
+
+  await test('players cannot be removed once the game has started', () => {
+    const { room, players } = makeRoomWithPlayers(6);
+    room.startGame(players[0].id);
+    const r = room.removePlayer(players[0].id, players[3].id);
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(room.playerCount(), 6, 'no one should have been removed mid-game');
+  });
+
+  await test('after a removal, the room can still start normally with the remaining players', () => {
+    const { room, players } = makeRoomWithPlayers(6);
+    room.removePlayer(players[0].id, players[5].id);
+    assert.strictEqual(room.playerCount(), 5);
+    const start = room.startGame(players[0].id);
+    assert.ok(start.ok, start.error);
+  });
+
+  await test('if the host removes enough players to drop below the minimum, starting fails until more join', () => {
+    const { room, players } = makeRoomWithPlayers(5);
+    room.removePlayer(players[0].id, players[4].id);
+    assert.strictEqual(room.playerCount(), 4);
+    const start = room.startGame(players[0].id);
+    assert.strictEqual(start.ok, false);
+    const rejoinResult = room.addPlayer('NewPlayer');
+    assert.ok(rejoinResult.ok);
+    assert.strictEqual(room.playerCount(), 5);
+    assert.ok(room.startGame(players[0].id).ok);
+  });
+
+  // -------------------------------------------------------------------------
   section('Reconnection + host migration');
   // -------------------------------------------------------------------------
   await test('rejoin with correct token succeeds and restores connected state', () => {
